@@ -1,0 +1,224 @@
+AI Teaching Assistant with On-Demand Tutor Video — Zero-Cost Edition
+1. Product Concept & Value Proposition
+“EduTutor AI” — A scalable learning assistant that delivers instant text answers to any question, and offers an optional tutor video for every response.
+
+Instant text response to every query
+
+Video button always shown ("Need detailed explanation?") — user-initiated
+
+Smart button priority — subtle for simple answers, prominent for complex/process topics
+
+Video generated only on click — saves cost, adapts to diverse user skill levels
+
+Optimized for free tiers/servies — zero infrastructure cost at MVP scale
+
+2. High-Level System Architecture
+text
+               [ User ]
+                 │
+                 ▼
+   ┌──────────────────────────┐
+   │      Frontend (Web)      │
+   └────────────┬─────────────┘
+                ▼
+        [API Gateway]
+                ▼
+   ┌─────┬─────┬─────┬────────┬─────┐
+   │TXT  │VID  │DB   │QUEUE   │AUTH │
+   │GEN  │GEN  │     │        │     │
+   └─────┴─────┴─────┴────────┴─────┘
+         │     │     │        │
+         ▼     ▼     ▼        ▼
+   Gemini│Remotion│Supabase│Upstash│Supabase
+   (Text│ (Video│Postgres│Redis   │Auth
+   Q&A) │Render)│        │        │
+         ▼     ▼     ▼        ▼
+   Coqui TTS, Cloudflare R2, Vercel Hosting
+Modules Explained
+
+Frontend: React 18 + Vite + Tailwind, hosted on Vercel (free)
+
+API Gateway: Node.js 20 + Fastify, connecting all features
+
+Text Answer Generator: Google Gemini 1.5 Pro API (free: 1,500/day)
+
+Tutor Video Renderer: Remotion (React-based video) + Coqui TTS (self-hosted/Python) + Cloudflare R2 storage
+
+Database: Supabase Postgres (free: 500MB, 5GB traffic)
+
+Service Queue: Upstash Redis (free: 10K commands/day)
+
+Auth: Supabase Auth (free)
+
+Button Logic: Always shown; logic grades response for priority ("Need help?" vs "Best learned via video!")
+
+3. Data/Response Flow
+User submits a question
+
+API POST /api/ask → Gemini API (text Q&A)
+
+Response saved to DB, analyzed for complexity
+
+Frontend renders: text answer + video button
+
+Button copy/priority set by complexity score
+
+User may click to request video tutorial
+
+User clicks video button
+
+API POST /api/answers/:id/generate-video triggers:
+
+Gemini stepifier → JSON steps
+
+For each step: Coqui TTS → narration
+
+Remotion → board animation + audio → MP4
+
+Upstash Redis queue tracks jobs
+
+Upload video to Cloudflare R2
+
+App displays video when ready
+
+Progress bar, video player, download/share options
+
+4. UX/Interface Principles
+Fast text answers (<2s)
+
+Video button always present, priority graded:
+
+Simple: “Need a video explanation?” (optional, gray)
+
+Complex: “Best learned via video!” (recommended, blue)
+
+Algorithmic/process: "⭐ Watch full walk-through" (essential, pulse)
+
+Only generate video on user action
+
+Status/progress indicator for queued jobs
+
+5. Free Tier Breakdown (Capacity Planning)
+Service	Free Limit	Estimated Capacity (Per Month)
+Gemini Q&A	1,500 req/day	45,000 questions
+Supabase DB	500MB, 5GB egress	10,000-20,000 responses
+Supabase Storage	1GB	20-30 videos stored (R2 used)
+Cloudflare R2	10GB + 0 egress	200 videos @50MB each
+Upstash Redis	10K commands/day	300-400 video jobs/day
+Render.com	750 hrs/month	1,000+ video renders
+Vercel	100GB bandwidth	10,000+ users
+6. Database Schema (Supabase)
+questions: id, user_id, text, created_at
+
+answers: id, question_id, text, word_count, complexity_score, button_priority, button_copy, video_job_id
+
+video_jobs: id, answer_id, status, progress, output_url, error, started_at, finished_at
+
+steps: id, video_job_id, order, text, actions_json, audio_url, duration_ms
+
+users: id, auth info
+
+7. API Endpoints
+POST /api/ask : submit question, returns text answer + meta (button copy, priority, etc)
+
+POST /api/answers/:id/generate-video : user requests video, triggers render pipeline
+
+GET /api/video-jobs/:id/status : check progress, fetch video URL when finished
+
+8. Button/UX Logic Example
+json
+{
+  "text_answer": "def reverse_string(s): return s[::-1]",
+  "video_button": {
+    "show": true,
+    "priority": "optional",
+    "copy": "Need a detailed explanation?",
+    "estimated_length": "2-3 min"
+  }
+}
+Always show button, but adjust prompt/copy
+
+9. Implementation Phases
+Phase 1 (Week 1-2): Text Q&A + Button
+Scaffold monorepo (shared types, frontend, backend)
+
+Set up Supabase DB, Vercel hosting, Render backend
+
+Implement /api/ask, text answer, button logic
+
+Save all responses, set word_count & complexity
+
+Phase 2 (Week 3-4): Tutor Video Queue
+POST /api/answers/:id/generate-video
+
+Integrate Remotion + Coqui TTS (Python, Docker)
+
+Upstash queue for job management
+
+Video creator: board animations, narration, upload MP4 to R2
+
+Phase 3 (Week 5-6): Deployment & Analytics
+Connect all services in .env
+
+Add user auth, history, analytics dashboard
+
+Test at scale, confirm all free tier limits respected
+
+10. Risk Management
+DB overflow? Delete oldest videos, store only meta, or ask user to re-generate
+
+API rate limits? Cache answers, warn user, allow alternative API choice
+
+Render cold starts? Upgrade Render after MVP ($7/mo)
+
+🛠️ PROFESSIONAL VIBE AGENT PROMPT
+You are an expert full-stack developer.
+
+Build “EduTutor AI” per the specification below. Use FREE TIER services only (Supabase, Gemini API, Upstash Redis, Vercel, Render.com, Cloudflare R2, Remotion, Coqui TTS). Do not add paid dependencies unless prompted.
+
+Architecture
+Frontend: React 18 + Vite + Tailwind (Vercel)
+
+Backend: Node.js (Fastify, shared TS types), Supabase (Postgres), Upstash Redis (queue), Docker
+
+AI: Gemini API (text Q&A, video stepification), Coqui TTS (audio), Remotion (video rendering)
+
+Storage: Cloudflare R2 (video/audio, free)
+
+Auth: Supabase
+
+Core Features
+POST /api/ask: Returns instant text + word count, complexity score, dynamic button logic
+
+Video Button: Always visible (“Need help?” for simple; “Best learned via video!” for complex, priority set by answer analysis)
+
+Video generation (Remotion + Coqui TTS) only when button clicked, Upstash queue, show status/progress bar, save results in DB and R2
+
+History/dashboard for users; text and video responses tracked
+
+Implementation Flow
+Phase 1: Scaffold, text Q&A, button logic, database save
+
+Phase 2: Tutor video queue, Coqui/Remotion pipeline, job tracker, storage
+
+Phase 3: Deployment (Vercel, Render, Supabase, R2), analytics, history, usage quotas
+
+Success Criteria
+All answers have instant text + video button with dynamic priority/copy
+
+Only generate video on button click
+
+Free tier limits respected at all stages
+
+System tracks/analytics: click-through rate, video job failures, usage
+
+Start
+Create monorepo per above
+
+Implement /api/ask, /api/answers/:id/generate-video, /api/video-jobs/:id/status
+
+Deploy and connect all free tier services
+
+Confirm working text + video pipeline before expanding features
+
+Respond “Ready for Next Step” with scaffolding and minimal implementation once initial responses, button logic, and pipeline are in place.
