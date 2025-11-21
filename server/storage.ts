@@ -7,8 +7,15 @@ import {
   type InsertAnswer,
   type VideoJob,
   type InsertVideoJob,
+  users,
+  questions,
+  answers,
+  videoJobs,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { drizzle } from "drizzle-orm/neon-serverless";
+import { Pool } from "@neondatabase/serverless";
+import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -148,4 +155,87 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export class DbStorage implements IStorage {
+  private db;
+
+  constructor() {
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    this.db = drizzle(pool);
+  }
+
+  // User methods
+  async getUser(id: string): Promise<User | undefined> {
+    const result = await this.db.select().from(users).where(eq(users.id, id));
+    return result[0];
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const result = await this.db.select().from(users).where(eq(users.username, username));
+    return result[0];
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const result = await this.db.insert(users).values(insertUser).returning();
+    return result[0];
+  }
+
+  // Question methods
+  async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
+    const result = await this.db.insert(questions).values({
+      ...insertQuestion,
+      userId: null,
+    }).returning();
+    return result[0];
+  }
+
+  async getQuestion(id: string): Promise<Question | undefined> {
+    const result = await this.db.select().from(questions).where(eq(questions.id, id));
+    return result[0];
+  }
+
+  async getAllQuestions(): Promise<Question[]> {
+    const result = await this.db.select().from(questions).orderBy(desc(questions.createdAt));
+    return result;
+  }
+
+  // Answer methods
+  async createAnswer(insertAnswer: InsertAnswer): Promise<Answer> {
+    const result = await this.db.insert(answers).values(insertAnswer).returning();
+    return result[0];
+  }
+
+  async getAnswer(id: string): Promise<Answer | undefined> {
+    const result = await this.db.select().from(answers).where(eq(answers.id, id));
+    return result[0];
+  }
+
+  async getAnswerByQuestionId(questionId: string): Promise<Answer | undefined> {
+    const result = await this.db.select().from(answers).where(eq(answers.questionId, questionId));
+    return result[0];
+  }
+
+  // Video job methods
+  async createVideoJob(insertJob: InsertVideoJob): Promise<VideoJob> {
+    const result = await this.db.insert(videoJobs).values(insertJob).returning();
+    return result[0];
+  }
+
+  async getVideoJob(id: string): Promise<VideoJob | undefined> {
+    const result = await this.db.select().from(videoJobs).where(eq(videoJobs.id, id));
+    return result[0];
+  }
+
+  async updateVideoJob(
+    id: string,
+    updates: Partial<VideoJob>
+  ): Promise<VideoJob | undefined> {
+    const result = await this.db
+      .update(videoJobs)
+      .set(updates)
+      .where(eq(videoJobs.id, id))
+      .returning();
+    return result[0];
+  }
+}
+
+export const storage = new DbStorage();
