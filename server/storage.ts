@@ -200,7 +200,7 @@ export class DbStorage implements IStorage {
 
   // Answer methods
   async createAnswer(insertAnswer: InsertAnswer): Promise<Answer> {
-    const result = await this.db.insert(answers).values(insertAnswer).returning();
+    const result = await this.db.insert(answers).values([insertAnswer]).returning();
     return result[0];
   }
 
@@ -216,7 +216,7 @@ export class DbStorage implements IStorage {
 
   // Video job methods
   async createVideoJob(insertJob: InsertVideoJob): Promise<VideoJob> {
-    const result = await this.db.insert(videoJobs).values(insertJob).returning();
+    const result = await this.db.insert(videoJobs).values([insertJob]).returning();
     return result[0];
   }
 
