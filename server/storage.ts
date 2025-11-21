@@ -175,16 +175,16 @@ export class DbStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const result = await this.db.insert(users).values(insertUser).returning();
+    const result = await this.db.insert(users).values([insertUser]).returning();
     return result[0];
   }
 
   // Question methods
   async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
-    const result = await this.db.insert(questions).values({
+    const result = await this.db.insert(questions).values([{
       ...insertQuestion,
       userId: null,
-    }).returning();
+    }]).returning();
     return result[0];
   }
 
@@ -200,7 +200,10 @@ export class DbStorage implements IStorage {
 
   // Answer methods
   async createAnswer(insertAnswer: InsertAnswer): Promise<Answer> {
-    const result = await this.db.insert(answers).values([insertAnswer]).returning();
+    const result = await this.db.insert(answers).values([{
+      ...insertAnswer,
+      buttonPriority: insertAnswer.buttonPriority as "optional" | "recommended" | "essential",
+    }]).returning();
     return result[0];
   }
 
@@ -216,7 +219,10 @@ export class DbStorage implements IStorage {
 
   // Video job methods
   async createVideoJob(insertJob: InsertVideoJob): Promise<VideoJob> {
-    const result = await this.db.insert(videoJobs).values([insertJob]).returning();
+    const result = await this.db.insert(videoJobs).values([{
+      ...insertJob,
+      status: insertJob.status as "pending" | "processing" | "completed" | "failed",
+    }]).returning();
     return result[0];
   }
 
